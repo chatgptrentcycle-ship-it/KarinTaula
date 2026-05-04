@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>NumerikNeon • Akar & Interpolasi</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0a0012;
+      --surface: rgba(20, 10, 40, 0.65);
+      --surface-hover: rgba(30, 15, 55, 0.8);
+      --text: #f5e9ff;
+      --text-secondary: #b8a9d4;
+      --accent-1: #d946ef;
+      --accent-2: #fbbf24;
+      --accent-3: #00f5d4;
+      --accent-4: #ff4d6d;
+      --glow: 0 0 12px rgba(217, 70, 239, 0.5);
+      --glow-gold: 0 0 14px rgba(251, 191, 36, 0.5);
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(217, 70, 239, 0.2);
+      --radius: 24px;
+      --radius-sm: 14px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: radial-gradient(ellipse at 20% 10%, #1a0030 0%, #0a0012 80%);
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      justify-content: center;
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* animated bg particles */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 70% 50%, rgba(0, 245, 212, 0.06) 0%, transparent 60%),
+        radial-gradient(circle at 30% 70%, rgba(217, 70, 239, 0.08) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      max-width: 1400px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+      background: rgba(20, 10, 40, 0.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 60px;
+      padding: 1rem 2.2rem;
+      box-shadow: 0 10px 30px -8px rgba(0,0,0,0.7), 0 0 0 1px rgba(217,70,239,0.3);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .logo {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #fbbf24, #d946ef);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 15px rgba(217,70,239,0.5);
+    }
+    .nav {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255,255,255,0.03);
+      border-radius: 30px;
+      padding: 0.35rem;
+    }
+    .nav button {
+      padding: 0.6rem 1.5rem;
+      border-radius: 25px;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #b8a9d4;
+      cursor: pointer;
+      transition: 0.2s;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    .nav button.active {
+      background: rgba(217,70,239,0.15);
+      color: #fbbf24;
+      box-shadow: 0 0 15px rgba(251,191,36,0.3);
+      border: 1px solid rgba(251,191,36,0.3);
+    }
+
+    /* SECTIONS */
+    .section {
+      display: none;
+    }
+    .section.active {
+      display: block;
+    }
+    .section-title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin-bottom: 1.8rem;
+      color: #f5e9ff;
+      text-shadow: 0 0 10px rgba(217,70,239,0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* CARDS */
+    .methods-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+      gap: 1.8rem;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: var(--radius);
+      padding: 1.6rem;
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(255,255,255,0.06);
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 18px 40px -8px rgba(0,0,0,0.9), 0 0 0 1px rgba(251,191,36,0.3);
+      background: var(--surface-hover);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .card-icon {
+      font-size: 1.6rem;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(217,70,239,0.15);
+      box-shadow: 0 0 10px rgba(217,70,239,0.3);
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #f5e9ff;
+    }
+    .badge-additional {
+      background: rgba(255,77,109,0.2);
+      color: #ffb3c1;
+      font-size: 0.7rem;
+      padding: 0.25rem 0.8rem;
+      border-radius: 15px;
+      margin-left: auto;
+      font-weight: 600;
+      border: 1px solid rgba(255,77,109,0.4);
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .form-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #b8a9d4;
+    }
+    .form-group input {
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(10,0,20,0.6);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #f5e9ff;
+      transition: 0.2s;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #d946ef;
+      box-shadow: 0 0 15px rgba(217,70,239,0.4);
+    }
+    .form-row {
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+    }
+    .form-row .form-group {
+      flex: 1 1 100px;
+    }
+    .btn {
+      padding: 0.7rem 1.4rem;
+      border-radius: 25px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      letter-spacing: 0.02em;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #d946ef, #a21caf);
+      color: #fff;
+      box-shadow: 0 8px 25px -5px rgba(217,70,239,0.6);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .btn-primary:hover {
+      transform: scale(1.03);
+      box-shadow: 0 12px 30px -4px rgba(251,191,36,0.5);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid rgba(251,191,36,0.4);
+      color: #fbbf24;
+    }
+    .btn-outline:hover {
+      background: rgba(251,191,36,0.1);
+      box-shadow: 0 0 12px rgba(251,191,36,0.3);
+    }
+    .result-box {
+      background: rgba(5,0,20,0.7);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 1rem 1.2rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      max-height: 320px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+      color: #e2d9f3;
+      box-shadow: inset 0 0 15px rgba(0,0,0,0.6);
+    }
+    .result-box.show {
+      display: block;
+    }
+    .points-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.5rem 0;
+    }
+    .points-table th {
+      font-size: 0.7rem;
+      background: rgba(217,70,239,0.2);
+      padding: 0.3rem;
+      color: #fbbf24;
+    }
+    .points-table td {
+      text-align: center;
+      padding: 0.2rem;
+    }
+    .points-table input {
+      width: 75px;
+      padding: 0.35rem;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: #1a0030;
+      color: #fff;
+      border-radius: 8px;
+    }
+    .add-row {
+      background: transparent;
+      border: 1px dashed #b8a9d4;
+      color: #b8a9d4;
+      padding: 0.3rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    .add-row:hover {
+      border-color: #fbbf24;
+      color: #fbbf24;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.7rem;
+    }
+    .data-table th {
+      background: rgba(217,70,239,0.25);
+      padding: 0.25rem;
+      color: #fbbf24;
+    }
+    .data-table td,
+    .data-table th {
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 0.2rem 0.4rem;
+      text-align: center;
+    }
+    .highlight-gold {
+      color: #fbbf24;
+      font-weight: bold;
+    }
+    @media (max-width: 800px) {
+      .methods-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="logo">⚡ NumerikNeon</div>
+    <div class="nav">
+      <button class="active" data-tab="roots">🎯 Akar Non-Linear</button>
+      <button data-tab="interpolation">📈 Interpolasi</button>
+    </div>
+  </header>
+
+  <!-- Bagian Akar -->
+  <div id="roots" class="section active">
+    <div class="section-title">🔍 Akar Persamaan Non‑Linear</div>
+    <div class="methods-grid" id="rootsGrid"></div>
+  </div>
+
+  <!-- Bagian Interpolasi -->
+  <div id="interpolation" class="section">
+    <div class="section-title">📐 Interpolasi</div>
+    <div class="methods-grid" id="interpolationGrid"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // utility functions
+    function parseFn(str) {
+      let s = str.replace(/\^/g, '**');
+      s = s.replace(/sin/g, 'Math.sin').replace(/cos/g, 'Math.cos').replace(/tan/g, 'Math.tan');
+      s = s.replace(/exp/g, 'Math.exp').replace(/log/g, 'Math.log').replace(/sqrt/g, 'Math.sqrt');
+      s = s.replace(/abs/g, 'Math.abs').replace(/PI/g, 'Math.PI').replace(/pi/g, 'Math.PI');
+      try { return new Function('x', `return (${s});`); } catch { return null; }
+    }
+    function feval(f, x) { try { const v = f(x); return isFinite(v) ? v : NaN; } catch { return NaN; } }
+    function numDeriv(f, x, h = 1e-7) { return (feval(f, x+h) - feval(f, x-h)) / (2*h); }
+
+    function show(id, html) {
+      const el = document.getElementById(id);
+      el.innerHTML = html;
+      el.classList.add('show');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function reset(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('show');
+      el.innerHTML = '';
+    }
+    window.resetResult = reset;
+
+    // Build Roots Cards
+    function buildRoots() {
+      const grid = document.getElementById('rootsGrid');
+      const methods = [
+        {
+          id: 'bisection', title: 'Bagi 2 (Bisection)', icon: '🔀',
+          inputs: `
+            <div class="form-group"><label>f(x)</label><input id="bis-fx" value="x^3 - 2*x - 5"></div>
+            <div class="form-row">
+              <div class="form-group"><label>a</label><input id="bis-a" type="number" value="2" step="any"></div>
+              <div class="form-group"><label>b</label><input id="bis-b" type="number" value="3" step="any"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Toleransi</label><input id="bis-tol" type="number" value="0.0001" step="any"></div>
+              <div class="form-group"><label>Iterasi Maks</label><input id="bis-maxiter" type="number" value="30"></div>
+            </div>`,
+          action: 'runBisection'
+        },
+        {
+          id: 'newton', title: 'Newton‑Raphson', icon: '⚡',
+          inputs: `
+            <div class="form-group"><label>f(x)</label><input id="newt-fx" value="x^3 - 2*x - 5"></div>
+            <div class="form-group"><label>f'(x) (opsional)</label><input id="newt-dfx" value="3*x^2 - 2"></div>
+            <div class="form-row">
+              <div class="form-group"><label>x₀</label><input id="newt-x0" type="number" value="2.5" step="any"></div>
+              <div class="form-group"><label>Toleransi</label><input id="newt-tol" type="number" value="0.0001" step="any"></div>
+            </div>
+            <div class="form-group"><label>Iterasi Maks</label><input id="newt-maxiter" type="number" value="20"></div>`,
+          action: 'runNewton'
+        },
+        {
+          id: 'secant', title: 'Secant', icon: '🔗',
+          inputs: `
+            <div class="form-group"><label>f(x)</label><input id="sec-fx" value="x^3 - 2*x - 5"></div>
+            <div class="form-row">
+              <div class="form-group"><label>x₀</label><input id="sec-x0" type="number" value="2" step="any"></div>
+              <div class="form-group"><label>x₁</label><input id="sec-x1" type="number" value="3" step="any"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Toleransi</label><input id="sec-tol" type="number" value="0.0001" step="any"></div>
+              <div class="form-group"><label>Iterasi Maks</label><input id="sec-maxiter" type="number" value="20"></div>
+            </div>`,
+          action: 'runSecant'
+        },
+        {
+          id: 'regula', title: 'Regula Falsi', icon: '🎯', extra: '★ Tambahan',
+          inputs: `
+            <div class="form-group"><label>f(x)</label><input id="reg-fx" value="x^3 - 2*x - 5"></div>
+            <div class="form-row">
+              <div class="form-group"><label>a</label><input id="reg-a" type="number" value="2" step="any"></div>
+              <div class="form-group"><label>b</label><input id="reg-b" type="number" value="3" step="any"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Toleransi</label><input id="reg-tol" type="number" value="0.0001" step="any"></div>
+              <div class="form-group"><label>Iterasi Maks</label><input id="reg-maxiter" type="number" value="30"></div>
+            </div>`,
+          action: 'runRegula'
+        }
+      ];
+      grid.innerHTML = methods.map(m => `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon">${m.icon}</div>
+            <div class="card-title">${m.title}</div>
+            ${m.extra ? `<span class="badge-additional">${m.extra}</span>` : ''}
+          </div>
+          ${m.inputs}
+          <button class="btn btn-primary" onclick="${m.action}()">🔍 Hitung</button>
+          <button class="btn btn-outline" onclick="resetResult('${m.id}-result')">↺ Reset</button>
+          <div class="result-box" id="${m.id}-result"></div>
+        </div>
+      `).join('');
+    }
+
+    function buildInterpolation() {
+      const grid = document.getElementById('interpolationGrid');
+      grid.innerHTML = `
+        <div class="card">
+          <div class="card-header"><div class="card-icon">📏</div><div class="card-title">Linear</div></div>
+          <div class="form-row">
+            <div class="form-group"><label>x₀</label><input id="lin-x0" type="number" value="1" step="any"></div>
+            <div class="form-group"><label>y₀</label><input id="lin-y0" type="number" value="2" step="any"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>x₁</label><input id="lin-x1" type="number" value="4" step="any"></div>
+            <div class="form-group"><label>y₁</label><input id="lin-y1" type="number" value="8" step="any"></div>
+          </div>
+          <div class="form-group"><label>x ditaksir</label><input id="lin-x" type="number" value="2.5" step="any"></div>
+          <button class="btn btn-primary" onclick="runLinear()">Hitung</button>
+          <button class="btn btn-outline" onclick="resetResult('lin-result')">Reset</button>
+          <div class="result-box" id="lin-result"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-icon">🔢</div><div class="card-title">Lagrange</div></div>
+          <table class="points-table"><thead><tr><th>i</th><th>xᵢ</th><th>yᵢ</th><th></th></tr></thead><tbody id="lagrange-tbody"></tbody></table>
+          <button class="add-row" onclick="addRow('lagrange-tbody','lag')">+ Tambah titik</button>
+          <div class="form-group"><label>x ditaksir</label><input id="lag-x-target" type="number" value="4" step="any"></div>
+          <button class="btn btn-primary" onclick="runLagrange()">Hitung</button>
+          <button class="btn btn-outline" onclick="resetResult('lag-result')">Reset</button>
+          <div class="result-box" id="lag-result"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-icon">📐</div><div class="card-title">Newton Div.Diff</div><span class="badge-additional">★ Tambahan</span></div>
+          <table class="points-table"><thead><tr><th>i</th><th>xᵢ</th><th>yᵢ</th><th></th></tr></thead><tbody id="newtondiv-tbody"></tbody></table>
+          <button class="add-row" onclick="addRow('newtondiv-tbody','nd')">+ Tambah titik</button>
+          <div class="form-group"><label>x ditaksir</label><input id="nd-x-target" type="number" value="4" step="any"></div>
+          <button class="btn btn-primary" onclick="runNewtonDiv()">Hitung</button>
+          <button class="btn btn-outline" onclick="resetResult('nd-result')">Reset</button>
+          <div class="result-box" id="nd-result"></div>
+        </div>
+      `;
+      initTable('lagrange-tbody', 'lag');
+      initTable('newtondiv-tbody', 'nd');
+    }
+
+    function initTable(tbodyId, prefix) {
+      const tbody = document.getElementById(tbodyId);
+      const defaults = [{x:1,y:2},{x:3,y:6},{x:5,y:10}];
+      tbody.innerHTML = defaults.map((d,i)=>`<tr><td>${i}</td><td><input type="number" value="${d.x}" step="any" class="${prefix}-x"></td><td><input type="number" value="${d.y}" step="any" class="${prefix}-y"></td><td></td></tr>`).join('');
+    }
+
+    window.addRow = function(tbodyId, prefix) {
+      const tbody = document.getElementById(tbodyId);
+      const idx = tbody.rows.length;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${idx}</td><td><input type="number" value="0" step="any" class="${prefix}-x"></td><td><input type="number" value="0" step="any" class="${prefix}-y"></td><td><button onclick="this.closest('tr').remove();updateIndices('${tbodyId}')" style="background:none;border:none;color:#ff4d6d;cursor:pointer;">✕</button></td>`;
+      tbody.appendChild(tr);
+      updateIndices(tbodyId);
+    };
+
+    function updateIndices(tbodyId) {
+      document.querySelectorAll(`#${tbodyId} tr`).forEach((r,i)=> r.cells[0].textContent = i);
+    }
+
+    function getTableData(tbodyId, xClass, yClass) {
+      const rows = document.querySelectorAll(`#${tbodyId} tr`);
+      const data = [];
+      rows.forEach(row => {
+        const xInp = row.querySelector(`.${xClass}`);
+        const yInp = row.querySelector(`.${yClass}`);
+        if(xInp && yInp) {
+          const x = parseFloat(xInp.value), y = parseFloat(yInp.value);
+          if(!isNaN(x) && !isNaN(y)) data.push({x,y});
+        }
+      });
+      return data;
+    }
+
+    // Root methods
+    window.runBisection = () => {
+      const f = parseFn(document.getElementById('bis-fx').value);
+      const a=+document.getElementById('bis-a').value, b=+document.getElementById('bis-b').value;
+      const tol=+document.getElementById('bis-tol').value, max=+document.getElementById('bis-maxiter').value;
+      if(!f || a>=b) return show('bisection-result','<span class="highlight-gold">Input tidak valid.</span>');
+      let fa=feval(f,a), fb=feval(f,b);
+      if(fa*fb>=0) return show('bisection-result',`f(a)*f(b) ≥ 0 (${fa.toFixed(4)} * ${fb.toFixed(4)})`);
+      let aCurr=a, bCurr=b;
+      let html='<table class="data-table"><tr><th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th><th>Error</th></tr>';
+      for(let i=0;i<max;i++){
+        let c=(aCurr+bCurr)/2, fc=feval(f,c), err=Math.abs(bCurr-aCurr)/2;
+        html+=`<tr><td>${i+1}</td><td>${aCurr.toFixed(6)}</td><td>${bCurr.toFixed(6)}</td><td>${c.toFixed(8)}</td><td>${fc.toFixed(8)}</td><td>${err.toFixed(8)}</td></tr>`;
+        if(err<tol || Math.abs(fc)<tol){ html+=`</table>✅ <span class="highlight-gold">Akar: ${c.toFixed(10)}</span>`; return show('bisection-result',html); }
+        if(fa*fc<0) bCurr=c; else aCurr=c;
+      }
+      html+=`</table>⚠️ Maks iterasi. Pendekatan ≈ ${((aCurr+bCurr)/2).toFixed(10)}`;
+      show('bisection-result',html);
+    };
+
+    window.runNewton = () => {
+      const f=parseFn(document.getElementById('newt-fx').value);
+      const dfStr=document.getElementById('newt-dfx').value.trim();
+      let df = dfStr ? parseFn(dfStr) : null;
+      const x0=+document.getElementById('newt-x0').value, tol=+document.getElementById('newt-tol').value, max=+document.getElementById('newt-maxiter').value;
+      if(!f) return show('newton-result','Fungsi tidak valid.');
+      let x=x0, html='<table class="data-table"><tr><th>Iter</th><th>x</th><th>f(x)</th><th>f\'(x)</th><th>|Δx|</th></tr>';
+      for(let i=0;i<max;i++){
+        let fxVal=feval(f,x), dfVal = df ? feval(df,x) : numDeriv(f,x);
+        if(Math.abs(dfVal)<1e-15){ html+='</table>Turunan nol.'; break; }
+        let xNew = x - fxVal/dfVal, err = Math.abs(xNew-x);
+        html+=`<tr><td>${i+1}</td><td>${x.toFixed(8)}</td><td>${fxVal.toFixed(8)}</td><td>${dfVal.toFixed(8)}</td><td>${err.toFixed(8)}</td></tr>`;
+        if(err<tol || Math.abs(fxVal)<tol){ html+=`</table>✅ <span class="highlight-gold">Akar: ${xNew.toFixed(10)}</span>`; return show('newton-result',html); }
+        x = xNew;
+      }
+      html+=`</table>⚠️ Maks iterasi. x ≈ ${x.toFixed(10)}`;
+      show('newton-result',html);
+    };
+
+    window.runSecant = () => {
+      const f=parseFn(document.getElementById('sec-fx').value);
+      const x0=+document.getElementById('sec-x0').value, x1=+document.getElementById('sec-x1').value;
+      const tol=+document.getElementById('sec-tol').value, max=+document.getElementById('sec-maxiter').value;
+      if(!f) return show('secant-result','Fungsi tidak valid.');
+      let xPrev=x0, xCurr=x1, fPrev=feval(f,xPrev), fCurr=feval(f,xCurr);
+      let html='<table class="data-table"><tr><th>Iter</th><th>xᵢ₋₁</th><th>xᵢ</th><th>f(xᵢ₋₁)</th><th>f(xᵢ)</th><th>xᵢ₊₁</th><th>Error</th></tr>';
+      for(let i=0;i<max;i++){
+        if(Math.abs(fCurr-fPrev)<1e-15){ html+='</table>Pembagi nol.'; break; }
+        let xNext = xCurr - fCurr*(xCurr-xPrev)/(fCurr-fPrev);
+        let err = Math.abs(xNext-xCurr);
+        html+=`<tr><td>${i+1}</td><td>${xPrev.toFixed(8)}</td><td>${xCurr.toFixed(8)}</td><td>${fPrev.toFixed(8)}</td><td>${fCurr.toFixed(8)}</td><td>${xNext.toFixed(8)}</td><td>${err.toFixed(8)}</td></tr>`;
+        if(err<tol || Math.abs(feval(f,xNext))<tol){ html+=`</table>✅ <span class="highlight-gold">Akar: ${xNext.toFixed(10)}</span>`; return show('secant-result',html); }
+        xPrev=xCurr; fPrev=fCurr; xCurr=xNext; fCurr=feval(f,xCurr);
+      }
+      html+=`</table>⚠️ Maks iterasi. x ≈ ${xCurr.toFixed(10)}`;
+      show('secant-result',html);
+    };
+
+    window.runRegula = () => {
+      const f=parseFn(document.getElementById('reg-fx').value);
+      const a=+document.getElementById('reg-a').value, b=+document.getElementById('reg-b').value;
+      const tol=+document.getElementById('reg-tol').value, max=+document.getElementById('reg-maxiter').value;
+      if(!f || a>=b) return show('regula-result','Input tidak valid.');
+      let fa=feval(f,a), fb=feval(f,b);
+      if(fa*fb>=0) return show('regula-result',`f(a)*f(b) ≥ 0.`);
+      let aCurr=a, bCurr=b, fA=fa, fB=fb;
+      let html='<table class="data-table"><tr><th>Iter</th><th>a</th><th>b</th><th>c</th><th>f(c)</th></tr>';
+      for(let i=0;i<max;i++){
+        let c = (aCurr*fB - bCurr*fA)/(fB-fA);
+        let fc = feval(f,c);
+        html+=`<tr><td>${i+1}</td><td>${aCurr.toFixed(6)}</td><td>${bCurr.toFixed(6)}</td><td>${c.toFixed(8)}</td><td>${fc.toFixed(8)}</td></tr>`;
+        if(Math.abs(fc)<tol){ html+=`</table>✅ <span class="highlight-gold">Akar: ${c.toFixed(10)}</span>`; return show('regula-result',html); }
+        if(fA*fc<0){ bCurr=c; fB=fc; } else { aCurr=c; fA=fc; }
+      }
+      html+=`</table>⚠️ Maks iterasi.`;
+      show('regula-result',html);
+    };
+
+    // Interpolation
+    window.runLinear = () => {
+      const x0=+document.getElementById('lin-x0').value, y0=+document.getElementById('lin-y0').value;
+      const x1=+document.getElementById('lin-x1').value, y1=+document.getElementById('lin-y1').value;
+      const x=+document.getElementById('lin-x').value;
+      if(x0===x1) return show('lin-result','x0 dan x1 harus berbeda.');
+      const y = y0 + (y1-y0)*(x-x0)/(x1-x0);
+      show('lin-result',`📏 y = ${y0} + (${y1}-${y0})*(${x}-${x0})/(${x1}-${x0}) = <span class="highlight-gold">${y.toFixed(10)}</span>`);
+    };
+
+    window.runLagrange = () => {
+      const data = getTableData('lagrange-tbody','lag-x','lag-y');
+      const x = +document.getElementById('lag-x-target').value;
+      if(data.length<2) return show('lag-result','Minimal 2 titik.');
+      if(new Set(data.map(d=>d.x)).size !== data.length) return show('lag-result','x tidak unik.');
+      let y=0;
+      data.forEach((d,i)=>{
+        let L=1;
+        data.forEach((dd,j)=>{ if(i!==j) L *= (x-dd.x)/(d.x-dd.x); });
+        y += L*d.y;
+      });
+      show('lag-result',`🔢 Lagrange orde ${data.length-1}\ny ≈ <span class="highlight-gold">${y.toFixed(10)}</span>`);
+    };
+
+    window.runNewtonDiv = () => {
+      const data = getTableData('newtondiv-tbody','nd-x','nd-y');
+      const x = +document.getElementById('nd-x-target').value;
+      if(data.length<2) return show('nd-result','Minimal 2 titik.');
+      if(new Set(data.map(d=>d.x)).size !== data.length) return show('nd-result','x tidak unik.');
+      const n=data.length;
+      const dd=Array.from({length:n},()=>[]);
+      for(let i=0;i<n;i++) dd[i][0]=data[i].y;
+      for(let j=1;j<n;j++)
+        for(let i=0;i<n-j;i++)
+          dd[i][j] = (dd[i+1][j-1] - dd[i][j-1]) / (data[i+j].x - data[i].x);
+      const coeff=dd[0];
+      let y=coeff[0], term=1;
+      for(let j=1;j<n;j++){ term *= (x-data[j-1].x); y += coeff[j]*term; }
+      let html='<table class="data-table"><tr><th>i</th><th>x</th><th>f(x)</th>';
+      for(let j=1;j<n;j++) html+=`<th>DD${j}</th>`;
+      html+='</tr>';
+      for(let i=0;i<n;i++){
+        html+=`<tr><td>${i}</td><td>${data[i].x}</td>`;
+        for(let j=0;j<n-i;j++) html+=`<td>${dd[i][j].toFixed(6)}</td>`;
+        html+='</tr>';
+      }
+      html+=`</table>Koef: ${coeff.map(c=>c.toFixed(6)).join(', ')}<br>✅ y ≈ <span class="highlight-gold">${y.toFixed(10)}</span>`;
+      show('nd-result',html);
+    };
+
+    // Tab switching
+    document.querySelectorAll('.nav button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    buildRoots();
+    buildInterpolation();
+  })();
+</script>
+</body>
+</html>
